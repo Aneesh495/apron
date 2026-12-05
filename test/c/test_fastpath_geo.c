@@ -20,6 +20,20 @@ int main(void) {
     assert(brg >= 0.0 && brg <= 360.0);
     (void)brg;
 
+    /* Antipodes must remain finite even if the haversine rounds above 1. */
+    const double half_circumference_m = 20015114.442;
+    for (int i = -8999; i <= 8999; ++i) {
+        GeoCoord a = { i / 100.0, 0.0, 0.0 };
+        GeoCoord b = { -a.lat_deg, 180.0, 0.0 };
+        double antipode_dist = geo_great_circle_distance(a, b);
+        if (!isfinite(antipode_dist) ||
+            fabs(antipode_dist - half_circumference_m) > 0.5) {
+            fprintf(stderr, "Antipodes at latitude %.2f: got %.9f m\n",
+                    a.lat_deg, antipode_dist);
+            return 1;
+        }
+    }
+
     /* Local tangent plane conversion */
     LocalCartesian loc = geo_wgs84_to_local(rwy_09l, egll_arp);
     GeoCoord recovered = geo_local_to_wgs84(loc, egll_arp);
