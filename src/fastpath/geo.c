@@ -29,6 +29,8 @@ double geo_great_circle_distance(GeoCoord c1, GeoCoord c2) {
 
     double a = sin(dlat / 2.0) * sin(dlat / 2.0) +
                cos(lat1) * cos(lat2) * sin(dlon / 2.0) * sin(dlon / 2.0);
+    /* Roundoff near antipodes can put the haversine just above one. */
+    if (a > 1.0) a = 1.0;
     double c = 2.0 * atan2(sqrt(a), sqrt(1.0 - a));
 
     /* Mean Earth radius */
