@@ -11,6 +11,7 @@ spatial queries, Asterix frame decodes, and constraint space branch-and-bound ra
 import math
 import os
 import subprocess
+import sys
 import time
 from typing import Dict, Any
 
@@ -47,14 +48,24 @@ def benchmark_ctest_suite() -> Dict[str, Any]:
     t0 = time.perf_counter()
     build_dir = os.path.join(os.path.dirname(__file__), "..", "build")
     cmd = ["ctest", "--output-on-failure"]
-    res = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
+    try:
+        res = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True,
+                             env={**os.environ, "LC_ALL": "C"})
+    except OSError as exc:
+        return {
+            "name": "C11 Fastpath & OzVM Test Suite",
+            "passed": False,
+            "elapsed_sec": time.perf_counter() - t0,
+            "output": str(exc),
+        }
     elapsed = time.perf_counter() - t0
 
+    output = "\n".join(part for part in (res.stdout.strip(), res.stderr.strip()) if part)
     return {
         "name": "C11 Fastpath & OzVM Test Suite",
-        "passed": (res.returncode == 0),
+        "passed": res.returncode == 0 and "No tests were found" not in output,
         "elapsed_sec": elapsed,
-        "output": res.stdout.strip()
+        "output": output,
     }
 
 
@@ -77,9 +88,13 @@ def main():
     print(f"  Execution Time: {ctest_res['elapsed_sec'] * 1000.0:.2f} ms")
 
     print("\n" + "=" * 70)
+    if not ctest_res["passed"]:
+        print(ctest_res["output"], file=sys.stderr)
+        return 1
     print("All micro-benchmarks completed successfully.")
     print("=" * 70)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
