@@ -29,11 +29,12 @@ static char *read_file_to_string(const char *path, size_t *out_len) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) {
+    if (argc < 2 || strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {
         printf("Oz Virtual Machine (ozvm) v1.0.0\n");
         printf("Usage:\n");
         printf("  ozvm run <file.oz>      : Execute Oz source file\n");
         printf("  ozvm disasm <file.oz>   : Disassemble Oz source file to bytecode\n");
+        printf("  ozvm --help             : Display this help\n");
         printf("  ozvm --version          : Display version information\n");
         return 0;
     }
@@ -92,6 +93,6 @@ int main(int argc, char **argv) {
         return ret;
     }
 
-    fprintf(stderr, "[ozvm] Unknown command '%s'. Run 'ozvm' for help.\n", argv[1]);
+    fprintf(stderr, "[ozvm] Unknown command '%s'. Run 'ozvm --help' for help.\n", argv[1]);
     return 1;
 }
