@@ -39,7 +39,14 @@ cd ..
 
 # 3. Execute C unit tests via CTest
 echo "[3/5] Executing C11 test suite via ctest..."
-cd build && ctest --output-on-failure && cd ..
+(
+    cd build
+    test_inventory="$(ctest --show-only=json-v1)"
+    python3 -c 'import json, sys
+if not json.load(sys.stdin).get("tests"):
+    sys.exit("ERROR: CTest discovered no native tests.")' <<< "$test_inventory"
+    ctest --output-on-failure
+)
 
 # 4. Execute Python test runners
 echo "[4/5] Executing Oz and Python test runners..."
