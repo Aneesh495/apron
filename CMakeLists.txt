@@ -59,6 +59,10 @@ target_link_libraries(apron PRIVATE ozvm_lib)
 # Enable CTest
 enable_testing()
 
+add_test(NAME OzVmCliHelpTest COMMAND ozvm --help)
+add_test(NAME OzVmCliInvalidCommandTest COMMAND ozvm --not-a-command)
+set_tests_properties(OzVmCliInvalidCommandTest PROPERTIES WILL_FAIL TRUE)
+
 # Unit tests
 add_executable(test_oz_store test/c/test_oz_store.c)
 target_link_libraries(test_oz_store PRIVATE ozvm_lib)
