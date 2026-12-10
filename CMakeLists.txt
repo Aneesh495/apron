@@ -83,3 +83,14 @@ add_test(NAME FastpathGeoTest COMMAND test_fastpath_geo)
 add_executable(test_fastpath_rtree test/c/test_fastpath_rtree.c)
 target_link_libraries(test_fastpath_rtree PRIVATE fastpath)
 add_test(NAME FastpathRTreeTest COMMAND test_fastpath_rtree)
+
+# Keep assert-based tests executable under Release and RelWithDebInfo builds.
+foreach(test_target IN ITEMS
+    test_oz_store test_oz_unify test_oz_space test_oz_vm
+    test_fastpath_geo test_fastpath_rtree)
+    if(MSVC)
+        target_compile_options(${test_target} PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(${test_target} PRIVATE -UNDEBUG)
+    endif()
+endforeach()
