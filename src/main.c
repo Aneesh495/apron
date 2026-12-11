@@ -134,6 +134,19 @@ static int cmd_bench(void) {
     return 0;
 }
 
+static int print_command_help(const char *prog, const char *subcmd) {
+    const char *options;
+    if (strcmp(subcmd, "simulate") == 0) options = " [--airport ICAO] [--duration SECONDS]";
+    else if (strcmp(subcmd, "sequence") == 0) options = " [--airport ICAO] [--runway ID] [--mode MODE]";
+    else if (strcmp(subcmd, "route") == 0) options = " [--from STAND] [--to RUNWAY]";
+    else if (strcmp(subcmd, "cdm") == 0) options = " [--flight CALLSIGN]";
+    else if (strcmp(subcmd, "radar") == 0 || strcmp(subcmd, "bench") == 0 ||
+             strcmp(subcmd, "version") == 0) options = "";
+    else return 0;
+    printf("Usage: %s %s%s\n", prog, subcmd, options);
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         print_banner();
@@ -142,6 +155,8 @@ int main(int argc, char **argv) {
     }
 
     const char *subcmd = argv[1];
+    if (argc == 3 && (strcmp(argv[2], "--help") == 0 || strcmp(argv[2], "-h") == 0) &&
+        print_command_help(argv[0], subcmd)) return 0;
     if (strcmp(subcmd, "version") == 0 || strcmp(subcmd, "--version") == 0) return cmd_version();
     if (strcmp(subcmd, "simulate") == 0) return cmd_simulate(argc, argv);
     if (strcmp(subcmd, "sequence") == 0) return cmd_sequence(argc, argv);
