@@ -32,6 +32,20 @@ class TestApronIntegration(unittest.TestCase):
         self.assertIn("APRON: Airport Collaborative Decision Making & Surface Movement Engine", res.stdout)
         self.assertIn("Subcommands:", res.stdout)
 
+    def test_subcommand_help_does_not_execute(self):
+        commands = {"simulate": "--duration", "sequence": "--mode",
+                    "route": "--from", "cdm": "--flight",
+                    "radar": None, "bench": None, "version": None}
+        for command, option in commands.items():
+            for flag in ("--help", "-h"):
+                with self.subTest(command=command, flag=flag):
+                    res = subprocess.run([self.bin_path, command, flag],
+                                         capture_output=True, text=True, check=True)
+                    self.assertIn(f"Usage: {self.bin_path} {command}", res.stdout)
+                    if option:
+                        self.assertIn(option, res.stdout)
+                    self.assertNotIn("[apron-", res.stdout)
+
     def test_version_flag(self):
         res = subprocess.run([self.bin_path, "--version"], capture_output=True, text=True)
         self.assertEqual(res.returncode, 0)
