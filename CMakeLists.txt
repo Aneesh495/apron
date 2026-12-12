@@ -59,6 +59,10 @@ target_link_libraries(apron PRIVATE ozvm_lib)
 # Enable CTest
 enable_testing()
 
+add_test(NAME ApronCliMeasuredBenchTest COMMAND apron bench)
+set_tests_properties(ApronCliMeasuredBenchTest PROPERTIES
+    PASS_REGULAR_EXPRESSION "Measured great-circle distance: 100000 calls; CPU time: [0-9.]+ ms; checksum: [0-9.]+ m")
+
 add_test(NAME OzVmCliHelpTest COMMAND ozvm --help)
 add_test(NAME OzVmCliInvalidCommandTest COMMAND ozvm --not-a-command)
 set_tests_properties(OzVmCliInvalidCommandTest PROPERTIES WILL_FAIL TRUE)
