@@ -46,7 +46,9 @@ def benchmark_spatial_geodesy(iterations: int = 250000) -> Dict[str, Any]:
 def benchmark_ctest_suite() -> Dict[str, Any]:
     """Executes C11 unit test and benchmark suite via ctest."""
     t0 = time.perf_counter()
-    build_dir = os.path.join(os.path.dirname(__file__), "..", "build")
+    build_dir = os.environ.get("APRON_BUILD_DIR") or os.path.join(
+        os.path.dirname(__file__), "..", "build"
+    )
     cmd = ["ctest", "--output-on-failure"]
     try:
         res = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True,
