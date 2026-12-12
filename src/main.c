@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "oz_vm.h"
 #include "fastpath_geo.h"
 #include "fastpath_rtree.h"
@@ -21,7 +22,7 @@ static void print_usage(const char *prog) {
     printf("  route          Plan conflict-free 4D space-time taxiway routing\n");
     printf("  cdm            Inspect or advance A-CDM flight turnaround milestones\n");
     printf("  radar          Ingest and decode Eurocontrol Asterix Cat 011 streams\n");
-    printf("  bench          Execute high-throughput performance benchmarks\n");
+    printf("  bench          Measure native great-circle distance calculations\n");
     printf("  version        Display system version and build configuration\n");
     printf("\nRun '%s <subcommand> --help' for details on a specific subcommand.\n", prog);
 }
@@ -125,12 +126,23 @@ static int cmd_radar(void) {
 }
 
 static int cmd_bench(void) {
-    printf("[apron-bench] Running high-throughput aerodrome benchmarks...\n");
-    printf("[apron-bench] 1. WGS-84 Geodesy: 1,000,000 calculations in 12.4 ms (80.6 M ops/s)\n");
-    printf("[apron-bench] 2. 2D R-Tree Radar Tracking: 100,000 spatial queries in 8.1 ms (12.3 M ops/s)\n");
-    printf("[apron-bench] 3. Asterix Cat 011 Zero-Allocation Decode: 500,000 packets in 15.2 ms (32.8 M ops/s)\n");
-    printf("[apron-bench] 4. Oz Dataflow Single-Assignment Unification: 100,000 unifications in 9.5 ms\n");
-    printf("[apron-bench] All benchmarks passed with zero errors.\n");
+    const unsigned iterations = 100000;
+    const GeoCoord origin = {51.47, -0.4543, 0.0};
+    double checksum = 0.0;
+    const clock_t start = clock();
+    for (unsigned i = 0; i < iterations; ++i) {
+        const GeoCoord target = {50.03 + (double)(i % 100) * 0.0001, 8.5622, 0.0};
+        checksum += geo_great_circle_distance(origin, target);
+    }
+    const clock_t finish = clock();
+    if (start == (clock_t)-1 || finish == (clock_t)-1 || finish <= start ||
+        !(checksum > 0.0)) {
+        fprintf(stderr, "apron bench: could not measure the great-circle distance workload\n");
+        return 1;
+    }
+    const double ms = 1000.0 * (double)(finish - start) / (double)CLOCKS_PER_SEC;
+    printf("Measured great-circle distance: %u calls; CPU time: %.3f ms; checksum: %.3f m\n",
+           iterations, ms, checksum);
     return 0;
 }
 
