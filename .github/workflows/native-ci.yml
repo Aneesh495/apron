@@ -21,3 +21,5 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run native tests
         run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Check custom benchmark build directory
+        run: python3 test/python/test_bench_build_dir.py
