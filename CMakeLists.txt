@@ -59,6 +59,16 @@ target_link_libraries(apron PRIVATE ozvm_lib)
 # Enable CTest
 enable_testing()
 
+add_test(NAME ApronSimRejectsNonNumericDuration COMMAND apron simulate --duration not-seconds)
+add_test(NAME ApronSimRejectsMissingDuration COMMAND apron simulate --duration)
+add_test(NAME ApronSimRejectsNonPositiveDuration COMMAND apron simulate --duration 0)
+add_test(NAME ApronSimRejectsOverflowingDuration COMMAND apron simulate --duration 9999999999999)
+set_tests_properties(ApronSimRejectsNonNumericDuration ApronSimRejectsMissingDuration
+    ApronSimRejectsNonPositiveDuration ApronSimRejectsOverflowingDuration PROPERTIES WILL_FAIL TRUE)
+add_test(NAME ApronSimAcceptsPositiveDuration COMMAND apron simulate --duration 30)
+set_tests_properties(ApronSimAcceptsPositiveDuration PROPERTIES
+    PASS_REGULAR_EXPRESSION "Virtual simulation horizon: 30 seconds")
+
 add_test(NAME ApronCliMeasuredBenchTest COMMAND apron bench)
 set_tests_properties(ApronCliMeasuredBenchTest PROPERTIES
     PASS_REGULAR_EXPRESSION "Measured great-circle distance: 100000 calls; CPU time: [0-9.]+ ms; checksum: [0-9.]+ m")

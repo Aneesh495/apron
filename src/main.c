@@ -1,3 +1,5 @@
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,8 +41,20 @@ static int cmd_simulate(int argc, char **argv) {
     for (int i = 2; i < argc; ++i) {
         if (strcmp(argv[i], "--airport") == 0 && i + 1 < argc) {
             airport = argv[++i];
-        } else if (strcmp(argv[i], "--duration") == 0 && i + 1 < argc) {
-            duration_sec = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--duration") == 0) {
+            char *end = NULL;
+            const char *value = i + 1 < argc ? argv[++i] : "";
+            errno = 0;
+            long duration = strtol(value, &end, 10);
+            if (errno == ERANGE || end == value || *end != '\0' ||
+                duration <= 0 || duration > INT_MAX) {
+                fprintf(stderr, "apron simulate: --duration needs a positive whole number of seconds\n");
+                return 2;
+            }
+            duration_sec = (int)duration;
+        } else {
+            fprintf(stderr, "apron simulate: unrecognized or incomplete option '%s'\n", argv[i]);
+            return 2;
         }
     }
     printf("[apron-sim] Initializing aerodrome surface simulation for %s...\n", airport);
