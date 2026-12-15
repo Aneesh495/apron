@@ -12,10 +12,13 @@ import json
 import math
 import sys
 from typing import Dict, Any, List
+from xml.sax.saxutils import escape
 
 
 def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] = None, width: int = 1200, height: int = 800) -> str:
     """Generates an SVG string visualizing runways, taxiways, stands, and aircraft."""
+    name = escape(str(layout.get("name", "Aerodrome")))
+    icao = escape(str(layout.get("icao", "ICAO")))
     svg_parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}">',
         '  <style>',
@@ -29,7 +32,7 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
         '  </style>',
         f'  <rect width="{width}" height="{height}" class="background" />',
         '  <g id="airfield-title">',
-        f'    <text x="30" y="40" class="text" font-size="18px" font-weight="bold">{layout.get("name", "Aerodrome")} ({layout.get("icao", "ICAO")})</text>',
+        f'    <text x="30" y="40" class="text" font-size="18px" font-weight="bold">{name} ({icao})</text>',
         '  </g>',
         '  <g id="runways">'
     ]
@@ -50,7 +53,7 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
 
         svg_parts.append(f'    <line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="runway" />')
         svg_parts.append(f'    <line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="runway-center" />')
-        svg_parts.append(f'    <text x="{x1 - 35:.1f}" y="{y1 + 4:.1f}" class="text">{rwy.get("designator", "")}</text>')
+        svg_parts.append(f'    <text x="{x1 - 35:.1f}" y="{y1 + 4:.1f}" class="text">{escape(str(rwy.get("designator", "")))}</text>')
 
     svg_parts.append('  </g>')
 
@@ -61,7 +64,7 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
         sx = 180 + (idx % 8) * 85
         sy = 140 + (idx // 8) * 70
         svg_parts.append(f'    <circle cx="{sx}" cy="{sy}" r="9" class="stand" />')
-        svg_parts.append(f'    <text x="{sx - 10}" y="{sy + 22}" class="text">{stand.get("id", "")}</text>')
+        svg_parts.append(f'    <text x="{sx - 10}" y="{sy + 22}" class="text">{escape(str(stand.get("id", "")))}</text>')
     svg_parts.append('  </g>')
 
     # Draw radar targets if provided
@@ -70,7 +73,7 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
         for t in targets:
             tx = cx + t.get("x", 0.0) * 0.18
             ty = cy + t.get("y", 0.0) * 0.18
-            cs = t.get("callsign", "TGT")
+            cs = escape(str(t.get("callsign", "TGT")))
             svg_parts.append(f'    <circle cx="{tx:.1f}" cy="{ty:.1f}" r="6" class="aircraft" />')
             svg_parts.append(f'    <text x="{tx + 9:.1f}" y="{ty - 6:.1f}" class="text">{cs}</text>')
         svg_parts.append('  </g>')
@@ -91,7 +94,7 @@ def main():
         layout = json.load(f)
 
     svg_data = generate_airfield_svg(layout)
-    with open(output_file, "w") as f:
+    with open(output_file, "w", encoding="utf-8") as f:
         f.write(svg_data)
     print(f"Generated airfield visualization: {output_file}")
 
