@@ -7,6 +7,8 @@ echo "======================================================================="
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${REPO_DIR}"
+export APRON_BUILD_DIR="${APRON_BUILD_DIR:-build}"
+CMAKE="${CMAKE:-cmake}"
 
 # 1. Enforce No Em Dashes rule across all text files
 echo "[1/5] Verifying zero em dashes across entire repository..."
@@ -32,15 +34,13 @@ print('  OK: Zero em dashes detected.')
 
 # 2. Build C11 engine and tests
 echo "[2/5] Building C11 fastpath engine and OzVM..."
-mkdir -p build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release > /dev/null
-make -j$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
-cd ..
+"$CMAKE" -S . -B "$APRON_BUILD_DIR" -DCMAKE_BUILD_TYPE=Release > /dev/null
+"$CMAKE" --build "$APRON_BUILD_DIR" --parallel 2
 
 # 3. Execute C unit tests via CTest
 echo "[3/5] Executing C11 test suite via ctest..."
 (
-    cd build
+    cd -- "$APRON_BUILD_DIR"
     test_inventory="$(ctest --show-only=json-v1)"
     python3 -c 'import json, sys
 if not json.load(sys.stdin).get("tests"):

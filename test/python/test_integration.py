@@ -20,7 +20,8 @@ class TestApronIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-        cls.bin_path = os.path.join(cls.repo_root, "build", "apron")
+        build_dir = os.environ.get("APRON_BUILD_DIR") or "build"
+        cls.bin_path = os.path.join(cls.repo_root, build_dir, "apron")
         cls.data_dir = os.path.join(cls.repo_root, "data")
 
     def test_binary_exists(self):
