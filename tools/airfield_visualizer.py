@@ -15,6 +15,16 @@ from typing import Dict, Any, List
 from xml.sax.saxutils import escape
 
 
+def _finite(value: Any, label: str) -> float:
+    if type(value) in (int, float):
+        try:
+            if math.isfinite(value):
+                return float(value)
+        except OverflowError:
+            pass
+    raise ValueError(f"{label} must be a finite number")
+
+
 def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] = None, width: int = 1200, height: int = 800) -> str:
     """Generates an SVG string visualizing runways, taxiways, stands, and aircraft."""
     name = escape(str(layout.get("name", "Aerodrome")))
@@ -42,8 +52,12 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
     cy = height / 2.0
     runways = layout.get("runways", [])
     for idx, rwy in enumerate(runways):
-        heading_rad = math.radians(rwy.get("heading", 90.0) - 90.0)
-        length_px = rwy.get("lengthMeters", 3600) * 0.18
+        key = f"runway {idx + 1}"
+        heading_rad = math.radians(_finite(rwy.get("heading", 90.0), f"{key} heading") - 90.0)
+        length = _finite(rwy.get("lengthMeters", 3600), f"{key} lengthMeters")
+        if length <= 0:
+            raise ValueError(f"{key} lengthMeters must be positive")
+        length_px = length * 0.18
         offset_y = (idx - (len(runways) - 1) / 2.0) * 110.0
 
         x1 = cx - (length_px / 2.0) * math.cos(heading_rad)
@@ -70,9 +84,9 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
     # Draw radar targets if provided
     if targets:
         svg_parts.append('  <g id="targets">')
-        for t in targets:
-            tx = cx + t.get("x", 0.0) * 0.18
-            ty = cy + t.get("y", 0.0) * 0.18
+        for idx, t in enumerate(targets, start=1):
+            tx = cx + _finite(t.get("x", 0.0), f"target {idx} x") * 0.18
+            ty = cy + _finite(t.get("y", 0.0), f"target {idx} y") * 0.18
             cs = escape(str(t.get("callsign", "TGT")))
             svg_parts.append(f'    <circle cx="{tx:.1f}" cy="{ty:.1f}" r="6" class="aircraft" />')
             svg_parts.append(f'    <text x="{tx + 9:.1f}" y="{ty - 6:.1f}" class="text">{cs}</text>')
@@ -90,14 +104,17 @@ def main():
     layout_file = sys.argv[1]
     output_file = sys.argv[2] if len(sys.argv) > 2 else "airfield.svg"
 
-    with open(layout_file, "r") as f:
-        layout = json.load(f)
-
-    svg_data = generate_airfield_svg(layout)
-    with open(output_file, "w", encoding="utf-8") as f:
-        f.write(svg_data)
+    try:
+        with open(layout_file, "r", encoding="utf-8") as f:
+            layout = json.load(f)
+        svg_data = generate_airfield_svg(layout)
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(svg_data)
+    except (OSError, ValueError) as exc:
+        print(f"Unable to render the airfield: {exc}", file=sys.stderr)
+        return 1
     print(f"Generated airfield visualization: {output_file}")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
