@@ -41,6 +41,23 @@ int main(void) {
     assert(fabs(recovered.lon_deg - rwy_09l.lon_deg) < 1e-6);
     (void)recovered;
 
+    /* A short leg across the dateline is about 2.2 km, not 40,000 km. */
+    GeoCoord east = { 0.0, 179.99, 25.0 };
+    GeoCoord west = { 0.0, -179.99, 40.0 };
+    LocalCartesian across = geo_wgs84_to_local(west, east);
+    GeoCoord wrapped = geo_local_to_wgs84(across, east);
+    LocalCartesian back = geo_wgs84_to_local(east, west);
+    if (!(across.x_meters > 2200.0 && across.x_meters < 2300.0 &&
+          fabs(back.x_meters + across.x_meters) < 1e-6 &&
+          across.y_meters == 0.0 && across.z_meters == 15.0 &&
+          fabs(wrapped.lon_deg - west.lon_deg) < 1e-8 &&
+          fabs(wrapped.lat_deg - west.lat_deg) < 1e-8 &&
+          wrapped.alt_meters == west.alt_meters)) {
+        fprintf(stderr, "Dateline conversion: eastbound %.3f m, westbound %.3f m, lon %.8f\n",
+                across.x_meters, back.x_meters, wrapped.lon_deg);
+        return 1;
+    }
+
     /* Polygon geofencing test */
     Point2D poly[4] = {
         { 0.0, 0.0 },

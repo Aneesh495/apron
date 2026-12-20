@@ -14,6 +14,11 @@ static double deg2rad(double deg) {
     return deg * (M_PI / 180.0);
 }
 
+/* Choose the shortest longitude difference in [-180, 180]. */
+static double wrap_longitude(double degrees) {
+    return remainder(degrees, 360.0);
+}
+
 static double rad2deg(double rad) {
     return rad * (180.0 / M_PI);
 }
@@ -56,16 +61,14 @@ double geo_initial_bearing(GeoCoord c1, GeoCoord c2) {
 
 LocalCartesian geo_wgs84_to_local(GeoCoord coord, GeoCoord arp) {
     double lat = deg2rad(coord.lat_deg);
-    double lon = deg2rad(coord.lon_deg);
     double lat0 = deg2rad(arp.lat_deg);
-    double lon0 = deg2rad(arp.lon_deg);
 
     /* Local radius of curvature in prime vertical */
     double N = WGS84_A / sqrt(1.0 - WGS84_E2 * sin(lat0) * sin(lat0));
     double M = WGS84_A * (1.0 - WGS84_E2) / pow(1.0 - WGS84_E2 * sin(lat0) * sin(lat0), 1.5);
 
     double dlat = lat - lat0;
-    double dlon = lon - lon0;
+    double dlon = deg2rad(wrap_longitude(coord.lon_deg - arp.lon_deg));
 
     LocalCartesian loc;
     loc.x_meters = dlon * cos(lat0) * N;
@@ -85,7 +88,7 @@ GeoCoord geo_local_to_wgs84(LocalCartesian local, GeoCoord arp) {
 
     GeoCoord out;
     out.lat_deg = arp.lat_deg + rad2deg(dlat);
-    out.lon_deg = arp.lon_deg + rad2deg(dlon);
+    out.lon_deg = wrap_longitude(arp.lon_deg + rad2deg(dlon));
     out.alt_meters = arp.alt_meters + local.z_meters;
     return out;
 }
