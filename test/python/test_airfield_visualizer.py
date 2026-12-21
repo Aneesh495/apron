@@ -41,6 +41,20 @@ class AirfieldVisualizerTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, f"target.*{field}"):
                 generate_airfield_svg({}, [{field: float("nan")}])
 
+    def test_viewport_requires_positive_dimensions(self):
+        for axis in ("width", "height"):
+            for invalid in (0, -1, float("nan"), float("inf"), True):
+                with self.subTest(axis=axis, value=invalid):
+                    with self.assertRaisesRegex(ValueError, axis):
+                        generate_airfield_svg({}, **{axis: invalid})
+
+    def test_custom_viewport_matches_svg_canvas_and_target_origin(self):
+        root = ElementTree.fromstring(generate_airfield_svg({}, [{"x": 0, "y": 0}], width=640, height=480))
+        self.assertEqual(root.attrib["viewBox"], "0 0 640 480")
+        self.assertEqual((root.attrib["width"], root.attrib["height"]), ("640", "480"))
+        target = root.find(".//{http://www.w3.org/2000/svg}circle")
+        self.assertEqual((target.attrib["cx"], target.attrib["cy"]), ("320.0", "240.0"))
+
     def test_labels_are_svg_text(self):
         layout = {
             "name": "West & North",

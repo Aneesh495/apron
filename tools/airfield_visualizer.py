@@ -27,6 +27,9 @@ def _finite(value: Any, label: str) -> float:
 
 def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] = None, width: int = 1200, height: int = 800) -> str:
     """Generates an SVG string visualizing runways, taxiways, stands, and aircraft."""
+    for label, dimension in (("width", width), ("height", height)):
+        if _finite(dimension, label) <= 0:
+            raise ValueError(f"{label} must be positive")
     name = escape(str(layout.get("name", "Aerodrome")))
     icao = escape(str(layout.get("icao", "ICAO")))
     svg_parts = [
