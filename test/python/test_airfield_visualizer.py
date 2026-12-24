@@ -36,6 +36,21 @@ class AirfieldVisualizerTests(unittest.TestCase):
                     self.assertNotIn("Traceback", result.stderr)
                     self.assertEqual(output.read_text(encoding="utf-8"), "<svg>saved drawing</svg>")
 
+    def test_malformed_layout_shape_fails_with_cli_diagnostic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/"layout.json"
+            output=Path(tmp)/"drawing.svg"
+            output.write_text("previous drawing")
+            for layout in ([],None,{"runways":{}},{"runways":[1]},{"stands":None}):
+                with self.subTest(layout=layout):
+                    source.write_text(json.dumps(layout))
+                    result=subprocess.run([sys.executable,str(ROOT/"tools/airfield_visualizer.py"),
+                        str(source),str(output)],capture_output=True,text=True,timeout=10)
+                    self.assertEqual(result.returncode,1)
+                    self.assertIn("layout",result.stderr)
+                    self.assertNotIn("Traceback",result.stderr)
+                    self.assertEqual(output.read_text(),"previous drawing")
+
     def test_rejects_invalid_target_position_before_rendering(self):
         for field in ("x", "y"):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, f"target.*{field}"):

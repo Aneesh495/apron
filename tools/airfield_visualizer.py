@@ -30,6 +30,15 @@ def generate_airfield_svg(layout: Dict[str, Any], targets: List[Dict[str, Any]] 
     for label, dimension in (("width", width), ("height", height)):
         if _finite(dimension, label) <= 0:
             raise ValueError(f"{label} must be positive")
+    if not isinstance(layout, dict):
+        raise ValueError("layout must be a JSON object")
+    for field in ("runways", "stands"):
+        entries = layout.get(field, [])
+        if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
+            raise ValueError(f"layout {field} must be an array of objects")
+    if targets is not None and (not isinstance(targets, list) or
+                                any(not isinstance(target, dict) for target in targets)):
+        raise ValueError("layout targets must be an array of objects")
     name = escape(str(layout.get("name", "Aerodrome")))
     icao = escape(str(layout.get("icao", "ICAO")))
     svg_parts = [
